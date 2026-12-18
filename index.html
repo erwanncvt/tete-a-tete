@@ -71,6 +71,10 @@ header{background:var(--head);color:#fff;padding:calc(14px + env(safe-area-inset
 .datebar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .datebar input{width:100%;min-height:48px;border:0;background:none;text-align:center;font:600 18px Outfit,sans-serif}
 #status{margin:8px 4px 0;font-size:14px;color:var(--mute);min-height:1.5em}
+.savebar{margin:14px 0}.savebar .btn{display:block;width:100%;min-height:52px;font:600 17px Outfit,Inter,sans-serif;border-radius:14px}
+.saved{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;font-size:15px;color:var(--mute);min-height:1.6em}
+.saved.ok{color:var(--teal);font-weight:600}.saved.err{color:var(--coralink);font-weight:600}
+.saved svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ban{background:var(--sunbg);border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
 .ban.bad{background:var(--coralbg)}
 .ban button{border:0;background:var(--deep);color:#fff;border-radius:999px;padding:0 16px;min-height:40px;font-weight:600}
@@ -178,7 +182,7 @@ blockquote{margin:12px 0 0;padding:10px 14px;background:var(--sunbg);border-radi
 .ck{display:inline-flex;align-items:center;gap:8px;font-size:15px;min-height:40px;margin-right:14px}
 .ck input{width:20px;height:20px;margin:0;accent-color:var(--deep)}
 .mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-.x{border:1px solid var(--line);background:var(--bg);border-radius:10px;min-width:44px;min-height:44px;font-size:20px;color:var(--coralink)}
+.del{border:1.5px solid currentColor;background:none;color:var(--coralink);border-radius:10px;min-height:44px;padding:0 14px;font-weight:600;font-size:15px}
 #wout{font-weight:600}
 .impbox{background:var(--bg);border-radius:12px;padding:12px;margin-top:12px}
 
@@ -227,6 +231,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
   <div class="card neg"><h2>Ce qui a pesé</h2><p class="hint">Les faits, 3 au maximum, avec leur intensité.</p><div id="neg"></div></div>
   <div class="card"><h2>Contexte</h2><p class="hint">Touche ce qui est vrai pour cette journée.</p><div id="tags" class="tags"></div></div>
   <div class="card"><h2>À retenir</h2><p class="hint">Une phrase, ce que tu veux garder de cette journée.</p><textarea id="keep" rows="3"></textarea></div>
+  <div class="savebar"><button type="button" id="save" class="btn">Enregistrer</button><p id="saved" class="saved" role="status"></p></div>
   <details class="card"><summary>Comment la note est calculée</summary>
    <p><b>État ressenti</b> : moyenne des curseurs. Ceux marqués « plus haut = moins bien », comme l’anxiété, comptent à l’envers (10 − valeur).</p>
    <p><b>Balance du jour</b> : chaque positif compte 1, chaque négatif compte selon son intensité (léger 1, moyen 2, fort 3). Balance = (positifs + 1) ÷ (positifs + négatifs + 2) × 10, soit 5 quand rien n’est noté.</p>
@@ -262,11 +267,10 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;st
    <div class="btns"><button type="button" class="btn" id="exp">Exporter une sauvegarde</button><label class="btn alt" for="imp">Importer une sauvegarde</label></div>
    <input type="file" id="imp" class="vh" accept="application/json,.json">
    <div id="impbox"></div>
-   <p class="hint" style="margin-top:14px">Sur iPhone : ouvre l’appli dans Safari, puis Partager → Sur l’écran d’accueil. Safari n’efface alors plus les données au bout de 7 jours sans visite.</p>
   </div>
   <div class="card"><h2>Note de la journée</h2><p class="hint">Part de l’état ressenti dans la note, le reste vient de la balance positifs / négatifs.</p><input type="range" id="w" min="0" max="100" step="5" aria-describedby="wout"><p id="wout"></p></div>
-  <div class="card"><h2>Curseurs</h2><p class="hint">Masquer un curseur garde son historique.</p><div id="set-sl"></div><button type="button" class="add" data-add="sl">Ajouter un curseur</button></div>
-  <div class="card"><h2>Contexte</h2><div id="set-tg"></div><button type="button" class="add" data-add="tg">Ajouter un élément</button></div>
+  <div class="card"><h2>Curseurs</h2><p class="hint">Décocher « Affiché » cache le curseur en gardant son historique. Supprimer l’efface partout.</p><div id="set-sl"></div><button type="button" class="add" data-add="sl">Ajouter un curseur</button></div>
+  <div class="card"><h2>Contexte</h2><p class="hint">Décocher « Affiché » cache l’élément en gardant son historique. Supprimer l’efface partout.</p><div id="set-tg"></div><button type="button" class="add" data-add="tg">Ajouter un élément</button></div>
   <div class="card"><h2>Domaines</h2><p class="hint">Mots-clés séparés par des espaces, sans accents nécessaires. Un mot de 5 lettres ou plus reconnaît aussi ses variantes (dossier → dossiers).</p><div id="set-dm"></div><button type="button" class="add" data-add="dm">Ajouter un domaine</button></div>
   <div class="card"><h2>Repères</h2><p class="hint">Dates importantes (début d’arrêt, traitement, reprise…). Elles apparaissent sur les courbes et servent de période dans le bilan.</p><div id="set-ms"></div><button type="button" class="add" data-add="ms">Ajouter un repère</button></div>
   <div class="card"><h2>Données</h2><p class="hint">Efface toutes les journées et les réglages de cet appareil.</p><button type="button" class="btn bad" id="wipe">Tout effacer</button></div>
@@ -363,7 +367,7 @@ let st=null,asked=false;
 function save(){clearTimeout(st);st=setTimeout(saveNow,300)}
 function saveNow(){
  clearTimeout(st);st=null;
- try{localStorage.setItem(KEY,JSON.stringify(db));storageOK=true}catch(e){storageOK=false}
+ try{const j=JSON.stringify(db);localStorage.setItem(KEY,j);storageOK=localStorage.getItem(KEY)===j}catch(e){storageOK=false}
  if(!asked&&navigator.storage&&navigator.storage.persist){asked=true;navigator.storage.persist().catch(()=>{})}
  setStatus();banners();
 }
@@ -443,11 +447,18 @@ function commit(){
   keep:cur.keep.trim(),updated:new Date().toISOString()};
  save();
 }
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function setStatus(){
- const e=entry(state.date),el=$('#status');if(!el)return;
- if(!e){el.textContent='La journée s’enregistre dès que tu remplis quelque chose.';return}
- const u=Date.parse(e.updated);
- el.textContent=st?'Enregistrement…':`Enregistré${u?` · modifié ${new Date(u).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:''}`;
+ const e=entry(state.date),a=$('#status'),b=$('#saved');if(!a||!b)return;
+ let top,txt,cls='';
+ if(!storageOK){top=txt='Échec de l’enregistrement sur cet appareil';cls='err'}
+ else if(!e){top='La journée s’enregistre dès que tu remplis quelque chose.';txt='Pas encore enregistrée'}
+ else if(st){top=txt='Enregistrement…'}
+ else{
+  const u=new Date(Date.parse(e.updated)||Date.now()),h=u.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+  txt=`Enregistré ${iso(u)===T?'':`le ${u.toLocaleDateString('fr-FR',{day:'numeric',month:'short'})} `}à ${h}`;top=txt;cls='ok';
+ }
+ a.textContent=top;b.className='saved '+cls;b.innerHTML=(cls==='ok'?CHECK:'')+esc(txt);
 }
 const domOpts=sel=>cfg().domains.map(d=>`<option value="${esc(d.id)}"${d.id===sel?' selected':''}>${esc(d.l||'Sans nom')}</option>`).join('')+(cfg().domains.some(d=>d.id===sel)?'':`<option value="${esc(sel)}" selected>Autre</option>`);
 function formJour(){
@@ -477,6 +488,7 @@ $('#v-jour').addEventListener('input',ev=>{
 });
 $('#v-jour').addEventListener('click',ev=>{
  const b=ev.target.closest('button');if(!b)return;
+ if(b.id==='save'){commit();saveNow();head();toast(storageOK?'Journée enregistrée.':'Échec : la journée n’a pas pu être enregistrée.');return}
  if(b.id==='dprev'){openDate(iso(addDays(parse(state.date),-1)));return}
  if(b.id==='dnext'){openDate(iso(addDays(parse(state.date),1)));return}
  if(b.dataset.ni!==undefined){cur.neg[+b.dataset.ni].i=+b.dataset.v;b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
@@ -705,12 +717,37 @@ $('#copy').addEventListener('click',()=>{
 function sets(){
  const s=cfg();
  $('#w').value=s.w;wout();
- $('#set-sl').innerHTML=s.sliders.map((x,i)=>`<div class="srow"><input type="text" class="field" value="${esc(x.l)}" data-a="sl-l" data-i="${i}" aria-label="Nom du curseur"><div><label class="ck"><input type="checkbox" data-a="sl-on" data-i="${i}"${x.on?' checked':''}>Affiché</label><label class="ck"><input type="checkbox" data-a="sl-inv" data-i="${i}"${x.inv?' checked':''}>Plus haut = moins bien</label></div></div>`).join('');
- $('#set-tg').innerHTML=s.tags.map((x,i)=>`<div class="srow"><input type="text" class="field" value="${esc(x.l)}" data-a="tg-l" data-i="${i}" aria-label="Nom de l’élément"><div><label class="ck"><input type="checkbox" data-a="tg-on" data-i="${i}"${x.on?' checked':''}>Affiché</label></div></div>`).join('')||'<p class="empty">Aucun élément.</p>';
- $('#set-dm').innerHTML=s.domains.map((x,i)=>`<div class="srow"><input type="text" class="field" value="${esc(x.l)}" data-a="dm-l" data-i="${i}" aria-label="Nom du domaine">${x.id==='autre'?'<p class="hint" style="margin:0">Utilisé quand aucun mot-clé ne correspond.</p>':`<textarea rows="2" data-a="dm-kw" data-i="${i}" aria-label="Mots-clés">${esc(x.kw)}</textarea>`}</div>`).join('');
+ const del=(k,id,what)=>`<button type="button" class="del" data-delk="${k}" data-delid="${esc(id)}" aria-label="Supprimer ${esc(what)}">Supprimer</button>`;
+ $('#set-sl').innerHTML=s.sliders.map((x,i)=>`<div class="srow"><div class="mrow"><input type="text" class="field" value="${esc(x.l)}" data-a="sl-l" data-i="${i}" aria-label="Nom du curseur">${del('sl',x.id,'le curseur '+slName(x))}</div><div><label class="ck"><input type="checkbox" data-a="sl-on" data-i="${i}"${x.on?' checked':''}>Affiché</label><label class="ck"><input type="checkbox" data-a="sl-inv" data-i="${i}"${x.inv?' checked':''}>Plus haut = moins bien</label></div></div>`).join('');
+ $('#set-tg').innerHTML=s.tags.map((x,i)=>`<div class="srow"><div class="mrow"><input type="text" class="field" value="${esc(x.l)}" data-a="tg-l" data-i="${i}" aria-label="Nom de l’élément">${del('tg',x.id,'l’élément '+(x.l||''))}</div><div><label class="ck"><input type="checkbox" data-a="tg-on" data-i="${i}"${x.on?' checked':''}>Affiché</label></div></div>`).join('')||'<p class="empty">Aucun élément.</p>';
+ $('#set-dm').innerHTML=s.domains.map((x,i)=>{const fixed=x.id==='travail'||x.id==='autre';return`<div class="srow"><div class="mrow"><input type="text" class="field" value="${esc(x.l)}" data-a="dm-l" data-i="${i}" aria-label="Nom du domaine">${fixed?'':del('dm',x.id,'le domaine '+(x.l||''))}</div>${x.id==='travail'?'<p class="hint" style="margin:0">Sert au bilan pour le responsable : ne peut pas être supprimé.</p>':''}${x.id==='autre'?'<p class="hint" style="margin:0">Utilisé quand aucun mot-clé ne correspond : ne peut pas être supprimé.</p>':`<textarea rows="2" data-a="dm-kw" data-i="${i}" aria-label="Mots-clés">${esc(x.kw)}</textarea>`}</div>`}).join('');
  const ms=[...s.milestones].sort((a,b)=>a.d.localeCompare(b.d));
- $('#set-ms').innerHTML=ms.map(m=>`<div class="srow"><input type="text" class="field" value="${esc(m.l)}" data-a="ms-l" data-id="${esc(m.id)}" aria-label="Nom du repère"><div class="mrow"><input type="date" class="field" value="${m.d}" max="${T}" data-a="ms-d" data-id="${esc(m.id)}" aria-label="Date du repère"><button type="button" class="x" data-delms="${esc(m.id)}" aria-label="Supprimer le repère">×</button></div></div>`).join('')||'<p class="empty">Aucun repère pour l’instant.</p>';
+ $('#set-ms').innerHTML=ms.map(m=>`<div class="srow"><input type="text" class="field" value="${esc(m.l)}" data-a="ms-l" data-id="${esc(m.id)}" aria-label="Nom du repère"><div class="mrow"><input type="date" class="field" value="${m.d}" max="${T}" data-a="ms-d" data-id="${esc(m.id)}" aria-label="Date du repère">${del('ms',m.id,'le repère '+(m.l||''))}</div></div>`).join('')||'<p class="empty">Aucun repère pour l’instant.</p>';
  bkinfo();
+}
+function remove(k,id){
+ const s=cfg(),E=Object.values(db.entries),used=f=>E.filter(f).length;
+ if(k==='sl'){
+  const x=s.sliders.find(y=>y.id===id);if(!x)return;
+  if(s.sliders.length<=1){toast('Garde au moins un curseur.');return}
+  const n=used(e=>typeof e.s[id]==='number');
+  if(!confirm(`Supprimer le curseur « ${slName(x)} » ?${n?`\n\nSes valeurs sur ${pl(n,'journée')} seront effacées et les notes de ces journées recalculées sans lui.`:''}\n\nPour seulement le cacher, décoche « Affiché ».`))return;
+  s.sliders=s.sliders.filter(y=>y.id!==id);E.forEach(e=>{delete e.s[id]});
+ }else if(k==='tg'){
+  const x=s.tags.find(y=>y.id===id);if(!x)return;
+  const n=used(e=>e.tags.includes(id));
+  if(!confirm(`Supprimer l’élément « ${x.l||'Sans nom'} » ?${n?`\n\nIl sera retiré des ${pl(n,'journée')} où il était coché.`:''}\n\nPour seulement le cacher, décoche « Affiché ».`))return;
+  s.tags=s.tags.filter(y=>y.id!==id);E.forEach(e=>{e.tags=e.tags.filter(t=>t!==id)});
+ }else if(k==='dm'){
+  if(id==='travail'||id==='autre')return;
+  const x=s.domains.find(y=>y.id===id);if(!x)return;
+  const n=used(e=>e.pos.concat(e.neg).some(it=>it.d===id));
+  if(!confirm(`Supprimer le domaine « ${x.l||'Sans nom'} » ?${n?`\n\nLes lignes classées dedans (${pl(n,'journée')}) seront reclassées automatiquement dans les domaines restants.`:''}`))return;
+  s.domains=s.domains.filter(y=>y.id!==id);E.forEach(e=>e.pos.concat(e.neg).forEach(it=>{if(it.d===id){it.d=detect(it.t);it.m=false}}));
+ }else if(k==='ms'){
+  s.milestones=s.milestones.filter(m=>m.id!==id);
+ }else return;
+ saveNow();sets();toast('Supprimé.');
 }
 const wout=()=>{$('#wout').textContent=`${cfg().w} % état ressenti · ${100-cfg().w} % balance du jour`};
 function bkinfo(){
@@ -744,7 +781,7 @@ $('#v-set').addEventListener('click',ev=>{
   const target=k==='ms'?[...inputs].find(x=>x.value==='Nouveau repère'):inputs[k==='dm'?inputs.length-2:inputs.length-1];
   if(target){target.focus();target.select()}
  }
- else if(b.dataset.delms){s.milestones=s.milestones.filter(m=>m.id!==b.dataset.delms);saveNow();sets()}
+ else if(b.dataset.delk)remove(b.dataset.delk,b.dataset.delid);
  else if(b.id==='exp')exportData();
  else if(b.dataset.imp)doImport(b.dataset.imp);
  else if(b.id==='wipe'){
